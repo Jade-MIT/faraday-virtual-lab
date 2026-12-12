@@ -1,0 +1,9 @@
+fix-github-access.ps1
+github-access-fix.log
+hosts.backup-*.txt
+.vscode/
+*.pdf
+法拉第电磁感应定律虚拟仿真实验平台设计技术方案_优化版.html
+
+*.docx
+__pycache__/

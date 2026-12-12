@@ -1,0 +1,186 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>法拉第电磁感应定律虚拟仿真实验平台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e1a2c'/%3E%3Ctext x='32' y='46' font-size='38' fill='%237dc4ff' text-anchor='middle' font-family='serif'%3E%CE%A6%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">Φ</div>
+    <div class="brand-txt">
+      <h1>法拉第电磁感应定律虚拟仿真实验平台</h1>
+      <p>大学物理 · 电磁感应定量仿真　|　三维场景还原 · 10 ms 微分采样 · AI 数据拟合与误差分析</p>
+    </div>
+  </div>
+  <div class="top-right">
+    <div class="chip" id="sampleChip"><span class="dot"></span>10 ms 微分采样</div>
+    <div class="chip" id="runChip">待机</div>
+    <div class="chip ghost" id="formulaChip">ε = −N·dΦ/dt</div>
+    <button type="button" class="chip qr-btn" id="btnQr" title="生成手机扫码入口">手机扫码</button>
+  </div>
+</header>
+
+<nav class="scenes" id="sceneTabs"></nav>
+
+<main class="layout">
+  <aside class="panel params-panel">
+    <div class="panel-head">
+      <span>参数设置</span>
+      <span class="hint">四大核心参数自定义</span>
+    </div>
+    <div class="panel-body" id="paramBody"></div>
+  </aside>
+
+  <section class="stage">
+    <div class="stage-toolbar">
+      <div class="btn-group">
+        <button id="btnRun" class="btn primary">▶ 开始实验</button>
+        <button id="btnReset" class="btn">↺ 复位</button>
+        <button id="btnRecord" class="btn">＋ 记录本组</button>
+        <button id="btnClear" class="btn ghost">清空数据</button>
+      </div>
+      <div class="toolbar-right">
+        <label class="tgl"><input type="checkbox" id="optField" checked><span>磁感线</span></label>
+        <label class="tgl"><input type="checkbox" id="optFlux" checked><span>磁通量</span></label>
+        <label class="tgl"><input type="checkbox" id="optLabels" checked><span>数据标注</span></label>
+        <span class="clock" id="clock">t = 0.000 s</span>
+      </div>
+    </div>
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="sceneCanvas"></canvas>
+      <div class="scene-title" id="sceneTitle"></div>
+      <div class="scene-badge" id="sceneBadge">场景一</div>
+    </div>
+    <div class="statusbar" id="statusbar"></div>
+  </section>
+
+  <aside class="panel live-panel">
+    <div class="panel-head">
+      <span>AI 实时数据</span>
+      <span class="hint" id="liveHint">毫秒级采样</span>
+    </div>
+    <div class="panel-body" id="liveBody"></div>
+  </aside>
+</main>
+
+<section class="bottom">
+  <div class="tabs" id="bottomTabs">
+    <button data-tab="table" class="active">数据表格</button>
+    <button data-tab="curve">动态曲线</button>
+    <button data-tab="fit">拟合验证</button>
+    <button data-tab="error">误差分析</button>
+    <button data-tab="report">实验报告</button>
+    <div class="tabs-right">
+      <button class="btn sm" id="btnCsv">导出 CSV</button>
+      <button class="btn sm" id="btnXls">导出 Excel</button>
+      <button class="btn sm primary" id="btnReport">生成实验报告</button>
+    </div>
+  </div>
+  <div class="tabpanels">
+    <div class="tabpanel active" id="tab-table">
+      <div class="panel-bar">
+        <span class="pb-title">瞬时微分实验数据表</span>
+        <span class="pb-note" id="dataCount">共 0 条记录</span>
+        <span class="pb-note warn">「异常」标记为参数突变等操作干扰数据，已自动剔除出统计</span>
+        <span class="pb-note">数值采用工程记数法：m = 10⁻³　μ = 10⁻⁶　n = 10⁻⁹</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table" id="dataTable">
+          <thead>
+            <tr>
+              <th>序号</th><th>t / s</th><th>Φ / Wb</th><th>dΦ/dt / (Wb·s⁻¹)</th>
+              <th>ε理论 / V</th><th>ε实测 / V</th><th>v / (m·s⁻¹)</th><th>B / T</th>
+              <th>I / A</th><th>状态</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tabpanel" id="tab-curve">
+      <div class="panel-bar">
+        <span class="pb-title">多维动态曲线</span>
+        <div class="chips" id="chartChips"></div>
+        <span class="pb-note">滚轮缩放 · 拖动平移 · 双击自适应</span>
+      </div>
+      <div class="chart-box">
+        <canvas id="chartCanvas"></canvas>
+      </div>
+    </div>
+
+    <div class="tabpanel" id="tab-fit">
+      <div class="panel-bar">
+        <span class="pb-title">定量公式验证</span>
+        <select id="fitRelation" class="sel"></select>
+        <button class="btn sm" id="btnFitRecord">记录本组数据</button>
+        <span class="pb-note">单一变量对照实验：改变参数 → 记录多组 → 线性拟合</span>
+      </div>
+      <div class="fit-wrap">
+        <div class="chart-box fit-chart"><canvas id="fitCanvas"></canvas></div>
+        <div class="fit-side">
+          <div class="fit-card" id="fitInfo"></div>
+          <div class="run-table-wrap">
+            <table class="data-table compact" id="runTable">
+              <thead><tr><th>组</th><th>场景</th><th>参数</th><th>ε峰值 / V</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <button class="btn sm ghost" id="btnClearRuns">清空多组数据</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabpanel" id="tab-error">
+      <div class="panel-bar">
+        <span class="pb-title">实验误差智能分析</span>
+        <span class="pb-note">理论值采用 Δt = 0.1 ms 中心差分求解；实测值采用 10 ms 采样 + 传感器噪声</span>
+      </div>
+      <div class="err-wrap">
+        <div class="err-cards" id="errCards"></div>
+        <div class="chart-box err-chart"><canvas id="errCanvas"></canvas></div>
+      </div>
+    </div>
+
+    <div class="tabpanel" id="tab-report">
+      <div class="panel-bar">
+        <span class="pb-title">标准化实验报告</span>
+        <button class="btn sm" id="btnPrint">打印 / 存为 PDF</button>
+        <button class="btn sm" id="btnSaveReport">导出 HTML</button>
+        <span class="pb-note">自动填充实验原理、参数、数据、拟合曲线与误差分析，可直接编辑</span>
+      </div>
+      <div class="report-scroll">
+        <div class="report" id="reportBody" contenteditable="false">
+          <p class="report-empty">点击右上角「生成实验报告」，平台将自动填充本次实验的原理、参数、数据表、拟合曲线与误差分析结果。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<div class="qr-modal" id="qrModal" hidden>
+  <div class="qr-card" role="dialog" aria-modal="true" aria-labelledby="qrTitle">
+    <h3 id="qrTitle">手机扫码进入虚仿实验</h3>
+    <div class="qr-box" id="qrBox"></div>
+    <p class="qr-url" id="qrUrl"></p>
+    <p class="qr-tip" id="qrTip"></p>
+    <button type="button" class="btn" id="qrClose">关闭</button>
+  </div>
+</div>
+
+<script src="js/util.js"></script>
+<script src="js/instruments.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/scenes.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/app.js"></script>
+<script src="js/qrcode.js"></script>
+<script src="js/qrshare.js"></script>
+</body>
+</html>
